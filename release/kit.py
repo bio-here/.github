@@ -1,5 +1,6 @@
-"""Assemble a release kit from a single workflow run in a Bio-Here CLI checkout."""
+"""Assemble a release kit in a Bio-Here CLI checkout."""
 
+import argparse
 import hashlib
 import os
 from pathlib import Path
@@ -11,7 +12,6 @@ import tomllib
 TARGETS = {
     'x86_64-unknown-linux-gnu': 'tar.gz',
     'x86_64-pc-windows-msvc': 'zip',
-    'aarch64-apple-darwin': 'tar.gz',
 }
 
 
@@ -51,7 +51,11 @@ def release_notes(name, tag, sha, tagged):
             '(macOS: `shasum -a 256 -c SHA256SUMS`).\n\n' + notes.strip() + '\n')
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(allow_abbrev=False)
+    parser.add_argument('--include-macos', action='store_true',
+                        help='Require the Apple Silicon bundle in addition to Linux and Windows')
+    args = parser.parse_args(argv)
     name, tag = metadata()
     sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     if sha != os.environ['GITHUB_SHA']:
@@ -59,8 +63,12 @@ def main():
     notes = release_notes(name, tag, sha, os.environ['GITHUB_REF'].startswith('refs/tags/'))
     dest = Path('target/kit')
     expected = {f'{name}-{tag}-{target}.{suffix}' for target, suffix in TARGETS.items()}
+    if args.include_macos:
+        expected.add(f'{name}-{tag}-aarch64-apple-darwin.tar.gz')
+    else:
+        notes += '\nThe macOS Apple Silicon binary is not included in this release.\n'
     if {p.name for p in dest.iterdir()} != expected:
-        raise SystemExit('Expected exactly the three native bundles')
+        raise SystemExit('Expected exactly: ' + ', '.join(sorted(expected)))
     checksums = []
     for filename in sorted(expected):
         archive = dest / filename
