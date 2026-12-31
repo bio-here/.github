@@ -8,6 +8,8 @@ The organization avatar is a separate GitHub setting. Updating this repository d
 
 ## Shared Rust release checks
 
-The [reusable workflow](.github/workflows/rust-release.yml) builds and tests the calling repository on native Windows x64, Linux x64 and Apple Silicon runners. It reads the release helpers from a pinned revision of this repository. It has no publishing permissions. It returns a `release-kit` artifact with three tested downloads, `SHA256SUMS` and `NOTES.md`.
+The [shared workflow](.github/workflows/rust-release.yml) runs in two independent workflows per tool. `release.yml` requires Windows x64 and Linux x64. `macos.yml` uses `macos_only: true` and can queue or fail without blocking a draft. Both use the same native tests and extraction checks. Neither shared build can publish.
 
-Each tool pins a reviewed commit of this workflow in its own `.github/workflows/release.yml`. To update the helpers, commit the changes in `release/` first, pin that commit in both helper checkouts, then advance the workflow pin in each tool. Run both `dev` rehearsals before tagging. Draft creation and manual crates.io approval stay with the tool repositories. For the release procedure see each tool's `RELEASING.md`.
+The assembler looks once for a successful Apple Silicon run from the same repository, commit, event and ref. If available, its verified archive joins the two required downloads in `release-kit`. Otherwise `NOTES.md` explains the omission. `SHA256SUMS` covers exactly the included downloads. A late result is available in the separate run and never changes a draft or a public release.
+
+Pin the same shared workflow commit in each tool's `release.yml` and `macos.yml`. When changing helpers, commit `release/` first, then pin that commit in both helper checkouts in the shared workflow. Run both `dev` rehearsals before tagging. Draft creation and manual crates.io approval stay with the tool repositories. See each tool's `RELEASING.md` for the release procedure.
