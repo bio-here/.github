@@ -1,0 +1,103 @@
+name: Native Rust release kit
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
+          - os: macos-15
+            target: aarch64-apple-darwin
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Verify native toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install stable --profile minimal --no-self-update
+          host=$(rustc +stable -vV | awk '/^host:/ {print $2}' | tr -d '\r')
+          echo "Rust host: $host; expected: $TARGET"
+          test "$host" = "$TARGET"
+      - name: Build and test the optimized CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo +stable build --locked --release --target "$TARGET"
+          cargo +stable test --locked --release --target "$TARGET"
+      - name: Check package metadata without publishing
+        if: runner.os == 'Linux'
+        run: cargo +stable publish --dry-run --locked --registry crates-io
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: bio-here/.github
+          ref: 767e94cf2d51db6322e767de3268c03fec3da90f
+          path: target/automation
+          persist-credentials: false
+      - name: Archive, extract, check included files and run the shipped binary
+        shell: bash
+        run: python target/automation/release/bundle.py "$TARGET"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.target }}
+          path: target/dist/*
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+          overwrite: true
+
+  kit:
+    name: Check downloads and write SHA256SUMS
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: bio-here/.github
+          ref: 767e94cf2d51db6322e767de3268c03fec3da90f
+          path: target/automation
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: target/kit
+      - name: Check release identity and the three archives
+        run: |
+          set -euo pipefail
+          python3 target/automation/release/kit.py
+          cd target/kit
+          sha256sum --strict -c SHA256SUMS
+          cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-kit
+          path: target/kit/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+          overwrite: true
