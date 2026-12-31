@@ -1,0 +1,27 @@
+name: Bug report · 错误反馈
+description: Something didn't work as expected. · 工具或页面未按预期运行。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Chinese is welcome. **This issue is public. Do not report security issues here.**
+        Use made-up examples only. Omit research materials, personal details, local paths and credentials.
+
+        中英文均可。请勿公开报告安全问题。仅用虚构示例，勿含研究材料、个人信息、本机路径或凭据。
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened? · 出现了什么问题？
+      description: What did you expect, and what did you see instead? · 请简述预期和实际结果。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce · 复现步骤
+      description: A few steps or a command with fake filenames is enough. · 简述操作或用虚构文件名举例即可。
+  - type: input
+    id: environment
+    attributes:
+      label: Version and operating system · 版本和操作系统
+      description: For command-line tools, check the version with `--version`. · 命令行工具可用 `--version` 查看版本。

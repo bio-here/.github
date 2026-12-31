@@ -1,0 +1,22 @@
+name: Feature suggestion · 功能建议
+description: Suggest a new feature or a small improvement. · 提出新功能或小改进。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Chinese is welcome. **This issue is public. Do not report security issues here.**
+        Use made-up examples only. Omit research materials, personal details, local paths and credentials.
+
+        中英文均可。请勿公开报告安全问题。仅用虚构示例，勿含研究材料、个人信息、本机路径或凭据。
+  - type: textarea
+    id: goal
+    attributes:
+      label: What would you like to do? · 你想完成什么？
+      description: Describe a task and what gets in the way. · 简述使用场景和目前的不便。
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help? · 有什么改进建议？
+      description: A rough idea is enough. · 有初步想法即可。

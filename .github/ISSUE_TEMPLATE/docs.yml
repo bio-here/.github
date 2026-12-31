@@ -1,0 +1,22 @@
+name: Documentation feedback · 文档反馈
+description: Flag a typo, missing step or unclear explanation. · 指出错字、遗漏或不清楚的说明。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Chinese is welcome. **This issue is public. Do not report security issues here.**
+        Use made-up examples only. Omit research materials, personal details, local paths and credentials.
+
+        中英文均可。请勿公开报告安全问题。仅用虚构示例，勿含研究材料、个人信息、本机路径或凭据。
+  - type: input
+    id: page
+    attributes:
+      label: Page and language · 页面和语言
+      description: Give a public page URL or section title and the language you read. · 请注明公开页面网址或章节名，以及文档语言。
+  - type: textarea
+    id: problem
+    attributes:
+      label: What needs attention? · 哪里需要修改？
+      description: Point out the error or gap. A suggested correction is welcome but not required. · 请说明错漏或疑惑，可附修改建议。
+    validations:
+      required: true
